@@ -5,57 +5,68 @@
 //  Created by Дмитрий Чалов on 29.04.2026.
 //
 
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
+    @Query(sort: \ShelterAnimal.name) private var animals: [ShelterAnimal]
 
     var body: some View {
-        NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
-                    }
-                }
-                .onDelete(perform: deleteItems)
+        TabView {
+            NavigationStack {
+                HomeView(animals: animals)
             }
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                }
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
-                    }
-                }
+            .tabItem {
+                Label("Главная", systemImage: "house")
             }
-        } detail: {
-            Text("Select an item")
+
+            NavigationStack {
+                CatalogView(animals: animals)
+            }
+            .tabItem {
+                Label("Питомцы", systemImage: "pawprint")
+            }
+
+            NavigationStack {
+                HelpView()
+            }
+            .tabItem {
+                Label("Помочь", systemImage: "heart")
+            }
+
+            NavigationStack {
+                ShelterInfoView()
+            }
+            .tabItem {
+                Label("Инфо", systemImage: "info.circle")
+            }
+
+            NavigationStack {
+                AdminView()
+            }
+            .tabItem {
+                Label("Админ", systemImage: "person.crop.circle.badge.checkmark")
+            }
+        }
+        .tint(AppTheme.brown)
+        .task {
+            seedAnimalsIfNeeded()
         }
     }
 
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
+    private func seedAnimalsIfNeeded() {
+        guard animals.isEmpty else { return }
 
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
-            }
+        for animal in ShelterSeedData.animals {
+            modelContext.insert(animal)
         }
+
+        try? modelContext.save()
     }
 }
 
 #Preview {
     ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
+        .modelContainer(for: ShelterAnimal.self, inMemory: true)
 }
